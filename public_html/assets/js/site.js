@@ -28,10 +28,13 @@
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       sw = window.innerWidth; sh = window.innerHeight;
       sky.width = sw * dpr; sky.height = sh * dpr; sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.round(sw * sh / (sw < 700 ? 3200 : 2300));
+      const n = Math.round(sw * sh / (sw < 700 ? 4200 : 2300));
       stars = Array.from({ length: n }, () => ({ x: Math.random() * sw, y: Math.random() * sh, r: Math.random() * 1.3 + .2, z: Math.random(), p: Math.random() * 6.28 }));
     };
+    const PHONE = !FINE || window.innerWidth < 760; let lastDraw = 0;
     const draw = now => {
+      if (PHONE && !REDUCED && now - lastDraw < 30) { if (running) requestAnimationFrame(draw); return; }
+      lastDraw = now;
       const t = now / 1000, y = window.scrollY, dy = y - lastY; lastY = y;
       vel += (Math.max(-90, Math.min(90, dy)) - vel) * .18;
       sctx.clearRect(0, 0, sw, sh);
@@ -347,13 +350,21 @@
 
   const track2 = $('#marquee');
   if (track2) {
-    let mx = 0, lastSY = window.scrollY, mv = 0;
-    gsap.ticker.add(() => {
+    // Runs only while the strip is on screen; the width is measured once (and on resize), not every frame
+    let mx = 0, lastSY = window.scrollY, mv = 0, w = track2.children[0].offsetWidth, on = false;
+    window.addEventListener('resize', () => { w = track2.children[0].offsetWidth; });
+    const step = () => {
       const dy = window.scrollY - lastSY; lastSY = window.scrollY;
       mv += (dy - mv) * .1; mx -= .6 + Math.abs(mv) * .9;
-      const w = track2.children[0].offsetWidth; if (-mx > w) mx += w;
-      track2.style.transform = `translate3d(${mx}px,0,0) skewX(${Math.max(-12, Math.min(12, -mv * .4))}deg)`;
-    });
+      if (w && -mx > w) mx += w;
+      const sk = Math.max(-12, Math.min(12, -mv * .4));
+      track2.style.transform = Math.abs(sk) < .3 ? `translate3d(${mx}px,0,0)` : `translate3d(${mx}px,0,0) skewX(${sk}deg)`;
+    };
+    new IntersectionObserver(es => {
+      const vis = es[0].isIntersecting;
+      if (vis && !on) { lastSY = window.scrollY; gsap.ticker.add(step); on = true; }
+      else if (!vis && on) { gsap.ticker.remove(step); on = false; }
+    }).observe(track2);
   }
 
   if (FINE) {

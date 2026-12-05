@@ -92,16 +92,16 @@
     gr.addColorStop(0, `rgba(${rgb},.85)`); gr.addColorStop(.35, `rgba(${rgb},.28)`); gr.addColorStop(1, `rgba(${rgb},0)`);
     c.fillStyle = gr; c.fillRect(0, 0, w, w);
   });
-  const marsTex = () => canvasTex(1024, 512, (c, w, hh) => {
+  const marsTex = (small = false) => canvasTex(small ? 512 : 1024, small ? 256 : 512, (c, w, hh) => {
     c.fillStyle = '#A9492A'; c.fillRect(0, 0, w, hh);
     const rnd = (a, b) => a + Math.random() * (b - a);
-    for (let k = 0; k < 1100; k++) {
-      const x = rnd(0, w), y = rnd(hh * .06, hh * .94), r = rnd(4, 80), dark = Math.random() < .5;
+    for (let k = 0, kn = small ? 380 : 1100; k < kn; k++) {
+      const x = rnd(0, w), y = rnd(hh * .06, hh * .94), r = rnd(4, 80) * (small ? .5 : 1), dark = Math.random() < .5;
       const gr = c.createRadialGradient(x, y, 0, x, y, r);
       gr.addColorStop(0, dark ? 'rgba(70,26,40,.22)' : 'rgba(232,140,90,.16)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
       c.fillStyle = gr; c.fillRect(x - r, y - r, r * 2, r * 2);
     }
-    for (let k = 0; k < 60; k++) { const x = rnd(0, w), y = rnd(hh * .15, hh * .85), r = rnd(3, 16); c.strokeStyle = 'rgba(50,18,28,.35)'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r, 0, 6.29); c.stroke(); c.fillStyle = 'rgba(60,22,34,.25)'; c.fill(); }
+    for (let k = 0; k < 60; k++) { const x = rnd(0, w), y = rnd(hh * .15, hh * .85), r = rnd(3, 16) * (small ? .5 : 1); c.strokeStyle = 'rgba(50,18,28,.35)'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r, 0, 6.29); c.stroke(); c.fillStyle = 'rgba(60,22,34,.25)'; c.fill(); }
     c.fillStyle = 'rgba(60,20,30,.32)'; c.beginPath(); c.ellipse(w * .55, hh * .5, w * .22, hh * .045, .08, 0, 6.29); c.fill();
     const cap = (y0, y1) => { const gr = c.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, 'rgba(245,235,230,.8)'); gr.addColorStop(1, 'rgba(245,235,230,0)'); c.fillStyle = gr; c.fillRect(0, Math.min(y0, y1), w, Math.abs(y1 - y0)); };
     cap(0, hh * .08); cap(hh, hh * .93);
@@ -113,8 +113,9 @@
     const fill = new THREE.DirectionalLight(0x6F5FB0, .45); fill.position.set(4, -2, 6); scene.add(fill);
   }
   function makeRenderer(canvas) {
-    const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    const r = new THREE.WebGLRenderer({ canvas, antialias: !(window.innerWidth < 760), alpha: true, powerPreference: 'high-performance' });
+    const phone = !window.matchMedia('(pointer: fine)').matches || window.innerWidth < 760;
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.25 : 1.75));
     r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
     return r;
   }

@@ -6,6 +6,7 @@
   const FINE = window.matchMedia('(pointer: fine)').matches;
   const hasGsap = typeof gsap !== 'undefined', hasST = hasGsap && typeof ScrollTrigger !== 'undefined';
   const $ = s => document.querySelector(s);
+  const PHONE = !FINE || window.innerWidth < 760; // lighter 3D on phones: fewer polygons, smaller textures
 
   /* ================= HERO: pillow between the lines, orbit ring, Mars horizon ================= */
   const hero = $('#top'), stageCv = $('#stage'), display = $('.hero-display'), pressHint = $('#pressHint');
@@ -18,9 +19,9 @@
     D.stdLights(scene);
 
     const MR = 26;
-    const marsMap = D.marsTex(); marsMap.encoding = THREE.sRGBEncoding;
-    const mars = new THREE.Mesh(new THREE.SphereGeometry(MR, 96, 64), new THREE.MeshStandardMaterial({ map: marsMap, roughness: 1, metalness: 0, color: 0x8F5C58 }));
-    const atm = new THREE.Mesh(new THREE.SphereGeometry(MR * 1.035, 96, 64), new THREE.ShaderMaterial({
+    const marsMap = D.marsTex(PHONE); marsMap.encoding = THREE.sRGBEncoding;
+    const mars = new THREE.Mesh(new THREE.SphereGeometry(MR, PHONE ? 48 : 96, PHONE ? 32 : 64), new THREE.MeshStandardMaterial({ map: marsMap, roughness: 1, metalness: 0, color: 0x8F5C58 }));
+    const atm = new THREE.Mesh(new THREE.SphereGeometry(MR * 1.035, PHONE ? 48 : 96, PHONE ? 32 : 64), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       uniforms: { c: { value: new THREE.Color(0xE8743B) }, p: { value: 3.4 }, k: { value: 1.05 } },
       vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
@@ -29,7 +30,7 @@
     const marsGroup = new THREE.Group(); marsGroup.add(mars, atm); scene.add(marsGroup);
     const sunrise = new THREE.DirectionalLight(0xFFD2B0, 1.7); sunrise.position.set(-6, 14, -18); scene.add(sunrise);
 
-    const pillow = new THREE.Mesh(D.pillowGeometry({ N: 110, M: 70 }), D.pillowMaterial());
+    const pillow = new THREE.Mesh(D.pillowGeometry(PHONE ? { N: 72, M: 46 } : { N: 110, M: 70 }), D.pillowMaterial());
     pillow.position.y = -.55;
     const spin = new THREE.Group(); spin.add(pillow);
     const squash = new THREE.Group(); squash.add(spin);
@@ -85,7 +86,11 @@
     let visible = true, scrollP = 0, tAcc = 0, spinY = -1.15;
     new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(hero);
     const clock = new THREE.Clock();
+    let lastF = 0;
     (function frame() {
+      const now = performance.now();
+      if (PHONE && now - lastF < 31) { requestAnimationFrame(frame); return; } // ~30 fps on phones
+      lastF = now;
       const dt = Math.min(clock.getDelta(), .05); tAcc += dt;
       if (visible && !document.hidden) {
         foam.update(dt);
@@ -152,14 +157,14 @@
     D.stdLights(scene);
     const group = new THREE.Group(); scene.add(group); group.rotation.set(.18, -.75, 0);
     const meshes = LAYERS.map(L => {
-      const geo = D.pillowGeometry({ f1: L.f[0], f2: L.f[1], N: L.wire ? 30 : 64, M: L.wire ? 40 : 64, inflate: L.wire ? .05 : 0 });
+      const geo = D.pillowGeometry({ f1: L.f[0], f2: L.f[1], N: L.wire ? 30 : (PHONE ? 40 : 64), M: L.wire ? 40 : (PHONE ? 40 : 64), inflate: L.wire ? .05 : 0 });
       const mat = L.wire ? new THREE.MeshBasicMaterial({ color: L.color, wireframe: true, transparent: true, opacity: .32 })
         : new THREE.MeshStandardMaterial({ color: L.color, roughness: .8, emissive: L.emissive || 0x000000, emissiveIntensity: .35 });
       const m = new THREE.Mesh(geo, mat); group.add(m);
       m.userData.anchor = new THREE.Vector3(D.DIM.Wd / 2, (L.f[0] + L.f[1]) / 2 * D.DIM.H, D.DIM.D * .25);
       return m;
     });
-    const poreArr = new Float32Array(900 * 3);
+    const poreArr = new Float32Array((PHONE ? 450 : 900) * 3);
     for (let k = 0; k < poreArr.length; k += 3) { const t = .04 + Math.random() * .92, v = .04 + Math.random() * .92; poreArr[k] = (t - .5) * D.DIM.Wd; poreArr[k + 1] = D.topY(t, v, LF.soft[0], LF.soft[1]) + .012; poreArr[k + 2] = (v - .5) * D.DIM.D; }
     const poreGeo = new THREE.BufferGeometry(); poreGeo.setAttribute('position', new THREE.BufferAttribute(poreArr, 3));
     meshes[1].add(new THREE.Points(poreGeo, new THREE.PointsMaterial({ color: 0x5B4B8A, size: .045, transparent: true, opacity: .7 })));
@@ -172,6 +177,7 @@
     const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
     let tAcc = 0, last = performance.now();
     (function frame(now) {
+      if (PHONE && now && now - last < 31) { requestAnimationFrame(frame); return; } // ~30 fps on phones
       const dt = Math.min(((now || last) - last) / 1000, .05); last = now || last; tAcc += dt;
       if (visible && !document.hidden) {
         const p = exState.p;

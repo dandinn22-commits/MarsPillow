@@ -34,9 +34,8 @@ $f = flash();
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="preload" href="/assets/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?= e(asset('assets/css/site.css')) ?>">
 <?php foreach ($meta['schema'] ?? [] as $s): ?>
 <script type="application/ld+json" nonce="<?= e($n) ?>"><?= json_encode($s, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
@@ -186,8 +185,8 @@ window.MP = <?= json_encode([
 </div>
 <?php endif; ?>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="/assets/vendor/gsap.min.js" defer></script>
+<script src="/assets/vendor/ScrollTrigger.min.js" defer></script>
 <script src="<?= e(asset('assets/js/lead-alerts.js')) ?>" data-brand="Mars Pillow" defer></script>
 <script src="<?= e(asset('assets/js/site.js')) ?>" defer></script>
 <script nonce="<?= e($n) ?>">
@@ -198,7 +197,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var lite = /[?&]lite\b/.test(location.search) || (small && (c.saveData || /(^|slow-)2g|3g/.test(c.effectiveType || ''))) || (navigator.deviceMemory && navigator.deviceMemory <= 2);
   var list = <?= json_encode(array_merge(!empty($meta['three']) ? ['three'] : [], array_map('asset', $meta['scripts'] ?? [])), JSON_UNESCAPED_SLASHES) ?>;
   list.forEach(function (src) {
-    if (src === 'three') { if (lite) return; src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'; }
+    if (src === 'three') { if (lite) return; src = '/assets/vendor/three.min.js'; }
     var el = document.createElement('script'); el.src = src; el.async = false; document.body.appendChild(el);
   });
 });
